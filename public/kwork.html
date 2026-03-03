@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="global.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+   
+</head>
+<body>
+    <div id="header-placeholder"></div>
+
+    <main class="container">
+        <div class="kworks-header">
+            <h1>Все кворки</h1>
+        </div>
+        <div class="grid" id="kworksWrapper"></div>
+    </main>
+    <div class="modal-overlay" id="kworkModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <div class="modal-main">
+                <div class="modal-category">Микроуслуги > Графика</div>
+                <div class="modal-title" id="m-title">Название услуги</div>
+                <img src="" alt="" class="modal-image" id="m-img">
+                <div class="info-grid">
+                    <div class="info-item"><i class="fa fa-clock"></i> <strong>Срок:</strong> до 2 дней</div>
+                    <div class="info-item"><i class="fa fa-redo"></i> <strong>Правок:</strong> Безлимитно</div>
+                    <div class="info-item"><i class="fa fa-shield-alt"></i> <strong>Гарантия:</strong> 100% возврат</div>
+                    <div class="info-item"><i class="fa fa-check-circle"></i> <strong>Качество:</strong> High Resolution</div>
+                </div>
+                <div class="description-text">
+                    <h4>Описание услуги</h4>
+                    <p id="m-desc">Здесь будет подробный текст...</p>
+                </div>
+            </div>
+            <div class="modal-sidebar">
+                <div class="sidebar-price-box">
+                    <p>Стоимость пакета:</p>
+                    <h3 id="m-price">0 ₽</h3>
+                    <span>Все включено</span>
+                </div>
+                <button class="btn-checkout" id="btnCheckout" onclick="orderKwork()">Продолжить (Order)</button>
+                <p style="font-size: 12px; color: #999; text-align: center;">Безопасная сделка гарантирована MW.</p>
+                <div class="seller-card-mini">
+                    <div class="seller-avatar"><img src="" id="m-avatar" alt=""></div>
+                    <div>
+                        <strong id="m-seller">Продавец</strong>
+                        <span>Online | ★ 5.0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentKwork = null;
+        function getAvatarSrc(u) { if (u && u.avatar_data) return u.avatar_data; return 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + (u ? u.username : 'user'); }
+        function initHeaderAuth() {
+            const user = JSON.parse(localStorage.getItem('mw_user') || 'null');
+            if (user) {
+                const btn = document.getElementById('headerLoginBtn'); if (btn) btn.style.display = 'none';
+                const menu = document.getElementById('userMenu');
+                if (menu) { menu.style.display = 'block'; document.getElementById('headerAvatar').src = getAvatarSrc(user); document.getElementById('headerUserName').textContent = user.first_name || user.username; }
+            }
+            document.addEventListener('click', function(e) {
+                const dd = document.getElementById('userDropdown');
+                const menu = document.getElementById('userMenu');
+                if (dd && menu && !menu.contains(e.target)) dd.classList.remove('show');
+            });
+        }
+
+        function logoutUser() {
+            localStorage.removeItem('mw_user');
+            window.location.href = 'index.html';
+        }
+        fetch('header.html').then(r => r.text()).then(data => {
+            document.getElementById('header-placeholder').innerHTML = data;
+            const path = window.location.pathname.split("/").pop().replace(".html","");
+            const link = document.querySelector('.nav-link[data-page="' + path + '"]');
+            if (link) link.classList.add('active-link');
+            initHeaderAuth();
+        });
+
+        function openModal(title, price, img, seller, kworkId) {
+            currentKwork = { id: kworkId, title, price, seller };
+            document.getElementById('m-title').innerText = title;
+            document.getElementById('m-price').innerText = price.toLocaleString() + ' ₽';
+            document.getElementById('m-img').src = img;
+            document.getElementById('m-seller').innerText = seller;
+            document.getElementById('m-avatar').src = 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + seller;
+            document.getElementById('m-desc').innerText = 'Здравствуйте! Я — профессиональный исполнитель ' + seller + '. В данный кворк входит выполнение задачи "' + title + '" в кратчайшие сроки с учетом всех ваших пожеланий.';
+            document.getElementById('btnCheckout').textContent = 'Продолжить (Order)';
+            document.getElementById('btnCheckout').disabled = false;
+            document.getElementById('kworkModal').style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal() {
+            document.getElementById('kworkModal').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        async function orderKwork() {
+            const user = JSON.parse(localStorage.getItem('mw_user') || 'null');
+            if (!user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            document.getElementById('btnCheckout').textContent = 'Оформление...';
+            document.getElementById('btnCheckout').disabled = true;
+
+            try {
+                const res = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        kwork_id: currentKwork.id,
+                        kwork_title: currentKwork.title,
+                        price: currentKwork.price,
+                        seller_name: currentKwork.seller,
+                        buyer_id: user.id,
+                        buyer_name: user.first_name || user.username
+                    })
+                });
+
+                if (res.ok) {
+                    const order = await res.json();
+                    window.location.href = 'message.html?seller=' + encodeURIComponent(currentKwork.seller) + '&order_id=' + (order.id || '');
+                } else {
+                    alert('Ошибка при оформлении заказа');
+                    document.getElementById('btnCheckout').textContent = 'Продолжить (Order)';
+                    document.getElementById('btnCheckout').disabled = false;
+                }
+            } catch(e) {
+                alert('Ошибка сети');
+                document.getElementById('btnCheckout').textContent = 'Продолжить (Order)';
+                document.getElementById('btnCheckout').disabled = false;
+            }
+        }
+
+        async function fetchKworks() {
+            const response = await fetch('/api/kworks');
+            const kworks = await response.json();
+            const wrapper = document.getElementById('kworksWrapper');
+
+            wrapper.innerHTML = kworks.map(k => `
+                <div class="card" onclick="openModal('${k.title.replace(/'/g, "\\'")}', ${k.price}, '${k.image_url}', '${k.seller_name.replace(/'/g, "\\'")}', '${k.id}')">
+                    <div class="card-preview" style="background-image: url('${k.image_url}')"></div>
+                    <div class="card-content">
+                        <div class="card-desc">${k.title}</div>
+                        <div class="price-section">
+                            <span class="price-label">ОТ <span class="price-amount">${k.price.toLocaleString()} ₽</span></span>
+                        </div>
+                    </div>
+                    <div class="card-seller">
+                        <div class="seller-avatar">
+                            <img src="https://api.dicebear.com/7.x/avataaars/svg?seed=${k.seller_name}" alt="avatar">
+                        </div>
+                        <span class="seller-name">${k.seller_name}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.onload = fetchKworks;
+    </script>
+    <div class="page-footer">Спасибо что выбираете нас!</div>
+</body>
+</html>

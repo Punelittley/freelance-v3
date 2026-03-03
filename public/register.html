@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="global.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+   
+</head>
+<body>
+    <div class="auth-page">
+        <div class="register-card">
+            <div class="auth-logo"><a href="index.html">MW.</a></div>
+            <div class="auth-subtitle">Создайте аккаунт на платформе</div>
+
+            <div class="stepper">
+                <div class="step-dot active" id="dot0"></div>
+                <div class="step-dot" id="dot1"></div>
+                <div class="step-dot" id="dot2"></div>
+            </div>
+
+            <form id="registerForm" onsubmit="handleRegister(event)">
+                <div class="step-section active" id="step0">
+                    <div class="form-row">
+                        <div class="form-group"><label>Имя *</label><input type="text" id="regFirstName" placeholder="Иван" required maxlength="50"></div>
+                        <div class="form-group"><label>Фамилия *</label><input type="text" id="regLastName" placeholder="Иванов" required maxlength="50"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Имя пользователя *</label>
+                        <input type="text" id="regUsername" placeholder="ivan_design" required maxlength="30">
+                        <div class="hint">Латиница, цифры, нижнее подчёркивание. 3-30 символов.</div>
+                    </div>
+                    <div class="form-group"><label>Email *</label><input type="email" id="regEmail" placeholder="ivan@mail.ru" required maxlength="100"></div>
+                    <div class="form-row">
+                        <div class="form-group"><label>Пароль *</label><input type="password" id="regPassword" placeholder="Минимум 6 символов" required minlength="6" maxlength="100"></div>
+                        <div class="form-group"><label>Подтверждение *</label><input type="password" id="regPasswordConfirm" placeholder="Повторите пароль" required minlength="6" maxlength="100"></div>
+                    </div>
+                    <div class="form-group"><label>Телефон</label><input type="tel" id="regPhone" placeholder="+7 (999) 123-45-67" maxlength="20"></div>
+                </div>
+
+                <div class="step-section" id="step1">
+                    <div class="form-group">
+                        <label>Роль на платформе *</label>
+                        <select id="regRole" required>
+                            <option value="">Выберите роль</option>
+                            <option value="seller">Исполнитель (фрилансер)</option>
+                            <option value="buyer">Заказчик</option>
+                            <option value="both">Оба варианта</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Специализация</label>
+                        <select id="regSpecialty">
+                            <option value="">Выберите категорию</option>
+                            <option value="design">Дизайн и графика</option>
+                            <option value="dev">Веб-разработка</option>
+                            <option value="seo">SEO и маркетинг</option>
+                            <option value="texts">Тексты и переводы</option>
+                            <option value="video">Видео и анимация</option>
+                            <option value="ads">Реклама</option>
+                            <option value="other">Другое</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Навыки (Enter для добавления)</label>
+                        <div class="skills-input" id="skillsContainer" onclick="document.getElementById('skillInput').focus()">
+                            <input type="text" id="skillInput" placeholder="Например: Figma, React, SEO..." maxlength="30">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Опыт работы</label>
+                        <select id="regExperience">
+                            <option value="">Выберите</option>
+                            <option value="0-1">Менее 1 года</option>
+                            <option value="1-3">1-3 года</option>
+                            <option value="3-5">3-5 лет</option>
+                            <option value="5+">Более 5 лет</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>Город</label><input type="text" id="regCity" placeholder="Москва" maxlength="50"></div>
+                </div>
+
+                <div class="step-section" id="step2">
+                    <div class="avatar-upload">
+                        <div class="avatar-preview" id="avatarPreview"><i class="fa fa-user"></i></div>
+                        <div>
+                            <label for="avatarInput">Загрузить фото</label>
+                            <input type="file" id="avatarInput" accept="image/*" onchange="previewAvatar(this)">
+                            <div class="hint" style="margin-top:8px;">JPG/PNG, до 5 МБ</div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>О себе *</label>
+                        <textarea id="regBio" placeholder="Расскажите о своём опыте, сильных сторонах и подходе к работе..." required maxlength="1000"></textarea>
+                        <div class="hint">Минимум 30 символов</div>
+                    </div>
+                    <div class="form-group"><label>Ссылка на портфолио</label><input type="url" id="regPortfolio" placeholder="https://behance.net/your-profile" maxlength="200"></div>
+                    <div class="form-group"><label>Telegram</label><input type="text" id="regTelegram" placeholder="@username" maxlength="50"></div>
+                    <div class="form-group"><label>Минимальный бюджет за проект (₽)</label><input type="number" id="regMinBudget" placeholder="1000" min="0" max="10000000"></div>
+                    <div class="terms">
+                        <label><input type="checkbox" id="regTerms" required> Я принимаю <a href="#">условия использования</a> и <a href="#">политику конфиденциальности</a></label>
+                    </div>
+                </div>
+
+                <div class="error-msg" id="regError"></div>
+
+                <div class="form-nav">
+                    <button type="button" class="btn-back" id="btnBack" onclick="prevStep()" style="display:none">Назад</button>
+                    <button type="button" class="btn-next" id="btnNext" onclick="nextStep()">Далее</button>
+                    <button type="submit" class="btn-submit" id="btnSubmit" style="display:none">Создать аккаунт</button>
+                </div>
+            </form>
+
+            <div class="auth-footer">
+                Уже есть аккаунт? <a href="login.html">Войти</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 0;
+        const totalSteps = 3;
+        let skills = [];
+        let avatarBase64 = null; 
+
+        function updateStepper() {
+            for (let i = 0; i < totalSteps; i++) {
+                const dot = document.getElementById('dot' + i);
+                const sec = document.getElementById('step' + i);
+                dot.className = 'step-dot' + (i < currentStep ? ' done' : '') + (i === currentStep ? ' active' : '');
+                sec.classList.toggle('active', i === currentStep);
+            }
+            document.getElementById('btnBack').style.display = currentStep > 0 ? 'block' : 'none';
+            document.getElementById('btnNext').style.display = currentStep < totalSteps - 1 ? 'block' : 'none';
+            document.getElementById('btnSubmit').style.display = currentStep === totalSteps - 1 ? 'block' : 'none';
+        }
+
+        function nextStep() {
+            const err = document.getElementById('regError');
+            err.style.display = 'none';
+            if (currentStep === 0) {
+                const fn = document.getElementById('regFirstName').value.trim();
+                const ln = document.getElementById('regLastName').value.trim();
+                const un = document.getElementById('regUsername').value.trim();
+                const em = document.getElementById('regEmail').value.trim();
+                const pw = document.getElementById('regPassword').value;
+                const pwc = document.getElementById('regPasswordConfirm').value;
+                if (!fn || !ln || !un || !em || !pw) { showError('Заполните все обязательные поля'); return; }
+                if (!/^[a-zA-Z0-9_]{3,30}$/.test(un)) { showError('Имя пользователя: латиница, цифры, _, 3-30 символов'); return; }
+                if (pw.length < 6) { showError('Пароль минимум 6 символов'); return; }
+                if (pw !== pwc) { showError('Пароли не совпадают'); return; }
+            }
+            if (currentStep === 1) {
+                if (!document.getElementById('regRole').value) { showError('Выберите роль на платформе'); return; }
+            }
+            currentStep++;
+            updateStepper();
+        }
+
+        function prevStep() { if (currentStep > 0) { currentStep--; updateStepper(); } }
+
+        function showError(msg) {
+            const err = document.getElementById('regError');
+            err.textContent = msg;
+            err.style.display = 'block';
+        }
+
+        document.getElementById('skillInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = this.value.trim();
+                if (val && skills.length < 10 && !skills.includes(val)) { skills.push(val); renderSkills(); }
+                this.value = '';
+            }
+        });
+
+        function renderSkills() {
+            const container = document.getElementById('skillsContainer');
+            const input = document.getElementById('skillInput');
+            container.innerHTML = '';
+            skills.forEach((s, i) => {
+                const chip = document.createElement('span');
+                chip.className = 'skill-chip';
+                chip.innerHTML = `${s} <span class="remove" onclick="removeSkill(${i})">&times;</span>`;
+                container.appendChild(chip);
+            });
+            container.appendChild(input);
+        }
+
+        function removeSkill(i) { skills.splice(i, 1); renderSkills(); }
+        function previewAvatar(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (file.size > 5 * 1024 * 1024) {
+                    showError('Файл слишком большой. Максимум 5 МБ.');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = e => {
+                    avatarBase64 = e.target.result; 
+                    document.getElementById('avatarPreview').innerHTML = `<img src="${avatarBase64}" alt="avatar">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        async function handleRegister(e) {
+            e.preventDefault();
+            const err = document.getElementById('regError');
+            err.style.display = 'none';
+
+            const bio = document.getElementById('regBio').value.trim();
+            if (bio.length < 30) { showError('Описание должно быть минимум 30 символов'); return; }
+            if (!document.getElementById('regTerms').checked) { showError('Примите условия использования'); return; }
+
+            const userData = {
+                first_name: document.getElementById('regFirstName').value.trim(),
+                last_name: document.getElementById('regLastName').value.trim(),
+                username: document.getElementById('regUsername').value.trim(),
+                email: document.getElementById('regEmail').value.trim(),
+                password: document.getElementById('regPassword').value,
+                phone: document.getElementById('regPhone').value.trim(),
+                role: document.getElementById('regRole').value,
+                specialty: document.getElementById('regSpecialty').value,
+                skills: JSON.stringify(skills),
+                experience: document.getElementById('regExperience').value,
+                city: document.getElementById('regCity').value.trim(),
+                bio: bio,
+                portfolio_url: document.getElementById('regPortfolio').value.trim(),
+                telegram: document.getElementById('regTelegram').value.trim(),
+                min_budget: document.getElementById('regMinBudget').value || 0,
+                avatar_data: avatarBase64,
+            };
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(userData)
+                });
+                const data = await res.json();
+                if (data.success) {
+                    localStorage.setItem('mw_user', JSON.stringify(data.user));
+                    window.location.href = 'profile-2.html';
+                } else {
+                    showError(data.message || 'Ошибка регистрации');
+                }
+            } catch (er) {
+                showError('Ошибка сервера. Попробуйте позже.');
+            }
+        }
+    </script>
+</body>
+</html>

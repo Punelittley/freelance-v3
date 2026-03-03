@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="global.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+</head>
+<body>
+    <div id="header-placeholder"></div>
+
+    <div class="msg-layout">
+        <div class="msg-sidebar" id="msgSidebar">
+            <div class="msg-sidebar-header">
+                Сообщения
+                <button class="msg-sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">Свернуть ▲</button>
+            </div>
+            <div class="msg-sidebar-list" id="chatHistoryList">
+                <div class="chat-history-empty">Нет диалогов</div>
+            </div>
+        </div>
+
+        <div class="msg-main">
+            <div class="msg-header">
+                <img id="recipientAvatar" src="" alt="">
+                <div class="msg-header-info">
+                    <h2 id="recipientName">Загрузка...</h2>
+                    <span>Личное сообщение</span>
+                </div>
+            </div>
+            <div class="chat-box" id="chatBox">
+                <div class="chat-empty"><p>Начните диалог — напишите первое сообщение</p></div>
+            </div>
+            <div class="msg-input-bar">
+                <textarea id="msgInput" placeholder="Напишите сообщение..." rows="1"></textarea>
+                <button class="btn-send" id="btnSend" onclick="sendMessage()">➤</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-footer">Спасибо что выбираете нас!</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const recipient = params.get('to') || params.get('seller') || 'Unknown';
+    const avatarFromUrl = params.get('avatar') || '';
+    const STORAGE_KEY = 'mw_messages_' + recipient;
+    const ALL_CHATS_KEY = 'mw_all_chats';
+
+    const USER_IMAGES = {
+        'aleksei_dev': '/img/11.png',
+        'marina_design': '/img/7.png',
+        'ivan_seo': '/img/12.png',
+        'olga_texts': '/img/8.png',
+        'dmitry_ads': '/img/13.png',
+        'elena_dev': '/img/9.png',
+        'sergey_design': '/img/13.png',
+        'anna_seo': '/img/14.png',
+    };
+
+    let messages = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    messages.forEach(m => m.time = new Date(m.time));
+
+    const commonResponses = {
+        'здравствуйте': ['Здравствуйте! Рад вас приветствовать. Чем могу помочь?', 'Добрый день! Расскажите, какая у вас задача?'],
+        'привет': ['Привет! Готов обсудить вашу задачу. Что нужно сделать?', 'Здравствуйте! Чем могу быть полезен?'],
+        'что вы можете предложить': ['Я предлагаю полный спектр услуг в моей специализации. Могу сделать работу качественно и в срок.', 'У меня большой опыт в этой сфере. Могу предложить несколько вариантов.'],
+        'какие гарантии': ['Работаю через безопасную сделку MW — вы платите только после принятия работы.', 'Гарантия 100% возврата если работа не устроит.'],
+        'хорошо': ['Отлично! Тогда давайте приступим. Пришлите ТЗ.', 'Замечательно! Готов начать работу.'],
+        'сколько стоит': ['Стоимость зависит от сложности. Опишите что нужно, и я дам оценку.', 'Цены начинаются от 500₽. Для точной оценки опишите объём.'],
+        'сроки': ['Обычно 2-5 дней, зависит от сложности.', 'Стандартный срок 3-5 дней.'],
+        'спасибо': ['Всегда рад помочь!', 'Благодарю за обращение!'],
+        'до свидания': ['До свидания! Буду рад работать снова.', 'Всего доброго!'],
+        'можно': ['Конечно! Расскажите подробнее.', 'Да, без проблем.'],
+        'нужно': ['Понял, расскажите подробнее.', 'Готов помочь! Опишите задачу.'],
+    };
+
+    const defaultResponses = [
+        'Спасибо за сообщение! Расскажите подробнее о вашей задаче.',
+        'Интересно! Можете уточнить детали?',
+        'Понял вас. Давайте обсудим подробнее.',
+        'Я готов помочь! Опишите задачу поподробнее.',
+    ];
+
+    function getBotResponse(text) {
+        const lower = text.toLowerCase();
+        for (const [key, responses] of Object.entries(commonResponses)) {
+            if (lower.includes(key)) return responses[Math.floor(Math.random() * responses.length)];
+        }
+        return defaultResponses[Math.floor(Math.random() * defaultResponses.length)];
+    }
+
+    function getAvatarSrc(u) {
+        if (u && u.avatar_data) return u.avatar_data;
+        return 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + (u ? u.username : 'user');
+    }
+
+    function getRecipientAvatar(name) {
+        if (avatarFromUrl) return avatarFromUrl;
+        if (USER_IMAGES[name]) return USER_IMAGES[name];
+        const chats = getAllChats();
+        const chat = chats.find(c => c.name === name);
+        if (chat && chat.avatar) return chat.avatar;
+        return 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + name;
+    }
+
+    function initHeaderAuth() {
+        const user = JSON.parse(localStorage.getItem('mw_user') || 'null');
+        if (user) {
+            const btn = document.getElementById('headerLoginBtn');
+            if (btn) btn.style.display = 'none';
+            const menu = document.getElementById('userMenu');
+            if (menu) { menu.style.display = 'block'; document.getElementById('headerAvatar').src = getAvatarSrc(user); document.getElementById('headerUserName').textContent = user.first_name || user.username; }
+        }
+        document.addEventListener('click', function(e) { const dd = document.getElementById('userDropdown'); const menu = document.getElementById('userMenu'); if (dd && menu && !menu.contains(e.target)) dd.classList.remove('show'); });
+    }
+    function logoutUser() { localStorage.removeItem('mw_user'); window.location.href = 'index.html'; }
+
+    fetch('header.html').then(r => r.text()).then(data => { document.getElementById('header-placeholder').innerHTML = data; initHeaderAuth(); });
+
+    document.getElementById('recipientName').textContent = recipient;
+    document.getElementById('recipientAvatar').src = getRecipientAvatar(recipient);
+
+    document.getElementById('msgInput').addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 120) + 'px'; });
+    document.getElementById('msgInput').addEventListener('keydown', function(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+    function saveMessages() { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages)); }
+
+    function getAllChats() {
+        return JSON.parse(localStorage.getItem(ALL_CHATS_KEY) || '[]');
+    }
+
+    function updateChatHistory(recipientName, lastMessage) {
+        let chats = getAllChats();
+        const idx = chats.findIndex(c => c.name === recipientName);
+        const chatData = { name: recipientName, lastMsg: lastMessage, time: new Date().toISOString(), avatar: getRecipientAvatar(recipientName) };
+        if (idx !== -1) { chats[idx] = chatData; } else { chats.unshift(chatData); }
+        chats.sort((a, b) => new Date(b.time) - new Date(a.time));
+        localStorage.setItem(ALL_CHATS_KEY, JSON.stringify(chats));
+        renderChatHistory();
+    }
+
+    function renderChatHistory() {
+        const list = document.getElementById('chatHistoryList');
+        const chats = getAllChats();
+        if (chats.length === 0) {
+            list.innerHTML = '<div class="chat-history-empty">Нет диалогов</div>';
+            return;
+        }
+        list.innerHTML = chats.map(c => {
+            const isActive = c.name === recipient ? ' active' : '';
+            const time = new Date(c.time);
+            const timeStr = time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            const chatAvatar = c.avatar || getRecipientAvatar(c.name);
+            return `<a href="message.html?to=${encodeURIComponent(c.name)}&avatar=${encodeURIComponent(chatAvatar)}" class="chat-history-item${isActive}">
+                <img src="${chatAvatar}" alt="">
+                <div class="chat-history-info">
+                    <div class="chat-history-name">${c.name}</div>
+                    <div class="chat-history-last">${c.lastMsg || ''}</div>
+                </div>
+                <div class="chat-history-time">${timeStr}</div>
+            </a>`;
+        }).join('');
+    }
+
+    function toggleSidebar() {
+        const sidebar = document.getElementById('msgSidebar');
+        const btn = document.getElementById('sidebarToggle');
+        sidebar.classList.toggle('collapsed');
+        btn.textContent = sidebar.classList.contains('collapsed') ? 'Показать ▼' : 'Свернуть ▲';
+    }
+
+    function sendMessage() {
+        const input = document.getElementById('msgInput');
+        const text = input.value.trim();
+        if (!text) return;
+        const user = JSON.parse(localStorage.getItem('mw_user') || 'null');
+        if (!user) { window.location.href = 'login.html'; return; }
+
+        messages.push({ text, type: 'sent', time: new Date() });
+        input.value = ''; input.style.height = 'auto';
+        saveMessages(); renderMessages();
+        updateChatHistory(recipient, text);
+
+        setTimeout(() => {
+            const botText = getBotResponse(text);
+            messages.push({ text: botText, type: 'received', time: new Date(), botName: recipient });
+            saveMessages(); renderMessages();
+            updateChatHistory(recipient, botText);
+        }, 1000 + Math.random() * 1500);
+    }
+
+    function renderMessages() {
+        const box = document.getElementById('chatBox');
+        if (messages.length === 0) { box.innerHTML = '<div class="chat-empty"><p>Начните диалог — напишите первое сообщение</p></div>'; return; }
+        box.innerHTML = messages.map(m => {
+            const time = new Date(m.time).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            const botLabel = m.botName ? `<div class="bot-name">${m.botName}</div>` : '';
+            return `<div class="msg-bubble ${m.type}">${botLabel}${m.text}<div class="msg-time">${time}</div></div>`;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+    }
+
+    renderMessages();
+    renderChatHistory();
+
+    if (messages.length > 0) {
+        const lastMsg = messages[messages.length - 1];
+        updateChatHistory(recipient, lastMsg.text);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="global.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+</head>
+<body>
+    <div id="header-placeholder"></div>
+
+    <section class="edu-hero">
+        <div class="container">
+            <h1>Центр обучения</h1>
+            <p>Пошаговые инструкции для успешной работы на платформе</p>
+            <div class="role-switch">
+                <button class="role-btn active" data-role="buyer">Я заказчик</button>
+                <button class="role-btn" data-role="seller">Я исполнитель</button>
+            </div>
+            <div class="progress-bar-container">
+                <div class="progress-label">
+                    <span>Ваш прогресс</span>
+                    <span id="progressText">0 из 3</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <main class="container">
+        <div class="accordion-section" id="accordionSection"></div>
+
+        <div class="faq-section">
+            <h2>Частые вопросы</h2>
+            <div class="faq-item">
+                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">Как долго занимает проверка профиля? <i class="fa fa-chevron-down faq-chevron"></i></div>
+                <div class="faq-a">Модерация профиля занимает до 24 часов.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">Какая комиссия на платформе? <i class="fa fa-chevron-down faq-chevron"></i></div>
+                <div class="faq-a">Комиссия для исполнителя — 10%. Для заказчика сервис бесплатный.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">Что делать, если заказчик не отвечает? <i class="fa fa-chevron-down faq-chevron"></i></div>
+                <div class="faq-a">Откройте спор через систему поддержки после 3 дней молчания.</div>
+            </div>
+            <div class="faq-item">
+                <div class="faq-q" onclick="this.parentElement.classList.toggle('open')">Можно ли отменить заказ? <i class="fa fa-chevron-down faq-chevron"></i></div>
+                <div class="faq-a">Да, до начала работы. После — обсуждается через поддержку.</div>
+            </div>
+        </div>
+
+        <div class="edu-cta">
+            <h2>Готовы начать?</h2>
+            <p>Присоединяйтесь к тысячам профессионалов на MW.</p>
+            <a href="register.html">Создать аккаунт</a>
+        </div>
+    </main>
+
+    <div class="page-footer">Спасибо что выбираете нас!</div>
+
+    <script>
+        function getAvatarSrc(u) {
+            if (u && u.avatar_data) return u.avatar_data;
+            return 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + (u ? u.username : 'user');
+        }
+
+        function initHeaderAuth() {
+            const user = JSON.parse(localStorage.getItem('mw_user') || 'null');
+            if (user) {
+                document.getElementById('headerLoginBtn').style.display = 'none';
+                const menu = document.getElementById('userMenu');
+                menu.style.display = 'block';
+                document.getElementById('headerAvatar').src = getAvatarSrc(user);
+                document.getElementById('headerUserName').textContent = user.first_name || user.username;
+            }
+            document.addEventListener('click', function(e) {
+                const dd = document.getElementById('userDropdown');
+                const menu = document.getElementById('userMenu');
+                if (dd && menu && !menu.contains(e.target)) dd.classList.remove('show');
+            });
+        }
+
+        function logoutUser() {
+            localStorage.removeItem('mw_user');
+            window.location.href = 'index.html';
+        }
+
+        fetch('header.html').then(r => r.text()).then(data => {
+            document.getElementById('header-placeholder').innerHTML = data;
+            const path = window.location.pathname.split("/").pop().replace(".html","");
+            const link = document.querySelector('.nav-link[data-page="' + path + '"]');
+            if (link) link.classList.add('active-link');
+            initHeaderAuth();
+        });
+
+        const guidesData = {
+            buyer: [
+                { title: "Как создать проект", icon: "fa-plus-circle", desc: "Перейдите на биржу, нажмите «Создать проект» и опишите задачу.", tips: ["Укажите бюджет и сроки", "Добавьте примеры и референсы", "Опишите ожидаемый результат"] },
+                { title: "Выбор лучшего отклика", icon: "fa-user-check", desc: "Изучайте профили и отзывы исполнителей.", tips: ["Смотрите рейтинг и отзывы", "Проверяйте портфолио", "Задавайте вопросы до начала"] },
+                { title: "Безопасная сделка", icon: "fa-shield-alt", desc: "Деньги переводятся только после принятия работы.", tips: ["Оплата замораживается", "Вы подтверждаете выполнение лично", "100% возврат при спорах"] },
+            ],
+            seller: [
+                { title: "Как откликнуться", icon: "fa-paper-plane", desc: "Найдите заказ и предложите свою цену.", tips: ["Пишите персонализированные отклики", "Указывайте реальные сроки", "Приложите примеры"] },
+                { title: "Создание кворка", icon: "fa-briefcase", desc: "Оформите свои услуги в виде кворков.", tips: ["Качественные изображения", "Подробное описание", "Конкурентная цена"] },
+                { title: "Вывод средств", icon: "fa-wallet", desc: "Вывод на карту или кошелек за 24 часа.", tips: ["Минимум — 500₽", "Карты и ЮMoney", "До 24 часов обработки"] },
+            ]
+        };
+
+        let currentRole = 'buyer';
+        let completed = { buyer: new Set(), seller: new Set() };
+
+        function renderAccordion() {
+            const items = guidesData[currentRole];
+            const section = document.getElementById('accordionSection');
+            section.innerHTML = items.map((g, i) => {
+                const isDone = completed[currentRole].has(i);
+                return `
+                <div class="accordion-item ${isDone ? 'completed' : ''}" data-index="${i}">
+                    <div class="accordion-header" onclick="toggleAccordion(this)">
+                        <div class="acc-number">${isDone ? '<i class="fa fa-check"></i>' : (i+1)}</div>
+                        <div class="acc-title"><i class="fa ${g.icon}" style="color:#1dbf73;margin-right:10px"></i>${g.title}</div>
+                        <span class="acc-status">${isDone ? 'Пройдено' : 'Не пройдено'}</span>
+                        <i class="fa fa-chevron-down acc-chevron"></i>
+                    </div>
+                    <div class="accordion-body">
+                        <div class="acc-desc">${g.desc}</div>
+                        <ul class="acc-tips">${g.tips.map(t => `<li><i class="fa fa-check-circle"></i> ${t}</li>`).join('')}</ul>
+                        <button class="btn-complete" onclick="markComplete(${i})">Отметить как пройденное</button>
+                    </div>
+                </div>`;
+            }).join('');
+            updateProgress();
+        }
+
+        function toggleAccordion(header) {
+            const item = header.parentElement;
+            const wasOpen = item.classList.contains('open');
+            document.querySelectorAll('.accordion-item').forEach(el => el.classList.remove('open'));
+            if (!wasOpen) item.classList.add('open');
+        }
+
+        function markComplete(index) { completed[currentRole].add(index); renderAccordion(); }
+
+        function updateProgress() {
+            const total = guidesData[currentRole].length;
+            const done = completed[currentRole].size;
+            document.getElementById('progressText').textContent = done + ' из ' + total;
+            document.getElementById('progressFill').style.width = (done / total * 100) + '%';
+        }
+
+        document.querySelectorAll('.role-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentRole = btn.dataset.role;
+                renderAccordion();
+            });
+        });
+
+        renderAccordion();
+    </script>
+</body>
+</html>

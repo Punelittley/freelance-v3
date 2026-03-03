@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="global.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+</head>
+<body>
+    <div id="header-placeholder"></div>
+    <div class="container">
+        <div class="projects-hero"><h1>Портфолио</h1><p>Вдохновляйтесь лучшими работами наших исполнителей</p></div>
+        <div class="tabs">
+            <div class="tab active" data-filter="all">Все работы</div>
+            <div class="tab" data-filter="Дизайн">Дизайн</div>
+            <div class="tab" data-filter="Разработка">Разработка</div>
+            <div class="tab" data-filter="SEO">SEO</div>
+            <div class="tab" data-filter="Тексты">Тексты</div>
+        </div>
+        <div class="masonry" id="masonryGrid"></div>
+    </div>
+
+    <div class="modal-overlay" id="projectModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closeModal()">×</button>
+            <div class="modal-img-side">
+                <img id="pm-img" src="" alt="">
+                <div class="slider-dots" id="sliderDots"></div>
+            </div>
+            <div class="modal-info-side">
+                <div class="mi-category" id="pm-category">Дизайн</div>
+                <div class="mi-title" id="pm-title">Название</div>
+                <div class="mi-desc" id="pm-desc">Описание проекта.</div>
+                <div class="mi-author-card"><img id="pm-avatar" src="" alt=""><div><strong id="pm-author">Автор</strong><span>Топ исполнитель</span></div></div>
+                <div class="mi-stats">
+                    <div class="mi-stat"><div class="val" id="pm-likes">0</div><div class="lbl">Нравится</div></div>
+                    <div class="mi-stat"><div class="val">48ч</div><div class="lbl">Выполнено за</div></div>
+                    <div class="mi-stat"><div class="val">★ 5.0</div><div class="lbl">Рейтинг</div></div>
+                </div>
+                <button class="btn-contact" id="btnContact">Связаться с автором</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="page-footer">Спасибо что выбираете нас!</div>
+
+<script>
+    let currentAuthor = '';
+    let currentAuthorAvatar = '';
+    let sliderImages = [];
+    let currentSlide = 0;
+
+    const USER_IMAGES = {
+        'ArtDesign': 'img/11.png',
+        'WebMaster': 'img/7.png',
+        'SEO_Pro': 'img/12.png',
+        'CopyWriter': 'img/8.png',
+        'SMM_King': 'img/13.png',
+        'aleksei_dev': 'img/11.png',
+        'marina_design': 'img/7.png',
+        'ivan_seo': 'img/12.png',
+        'olga_texts': 'img/8.png',
+        'dmitry_ads': 'img/13.png',
+        'elena_dev': 'img/9.png',
+        'sergey_design': 'img/13.png',
+        'anna_seo': 'img/14.png',
+    };
+
+    function getUserAvatar(username) {
+        return USER_IMAGES[username] || 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + username;
+    }
+
+    const LOCAL_IMG_KEY = 'mw_project_images';
+    function getLocalImages() { return JSON.parse(localStorage.getItem(LOCAL_IMG_KEY) || '{}'); }
+    function setLocalImage(projectTitle, dataUrl) {
+        const imgs = getLocalImages();
+        imgs[projectTitle] = dataUrl;
+        localStorage.setItem(LOCAL_IMG_KEY, JSON.stringify(imgs));
+    }
+    function getProjectImage(p) {
+        const local = getLocalImages()[p.title];
+        return local || p.image_url;
+    }
+
+    function changeProjectImage(title, imgEl) {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'image/*';
+        input.onchange = function() {
+            const file = input.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                setLocalImage(title, e.target.result);
+                imgEl.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    }
+
+    function getAvatarSrc(u) {
+        if (u && u.avatar_url) return u.avatar_url;
+        if (u && u.avatar_data) return u.avatar_data;
+        return 'https://api.dicebear.com/7.x/avataaars/svg?seed=' + (u ? u.username : 'user');
+    }
+    function initHeaderAuth() {
+        const user = JSON.parse(localStorage.getItem('mw_user') || 'null');
+        if (user) { const btn = document.getElementById('headerLoginBtn'); if (btn) btn.style.display = 'none'; const menu = document.getElementById('userMenu'); if (menu) { menu.style.display = 'block'; document.getElementById('headerAvatar').src = getAvatarSrc(user); document.getElementById('headerUserName').textContent = user.first_name || user.username; } }
+        document.addEventListener('click', function(e) { const dd = document.getElementById('userDropdown'); const menu = document.getElementById('userMenu'); if (dd && menu && !menu.contains(e.target)) dd.classList.remove('show'); });
+    }
+    function logoutUser() { localStorage.removeItem('mw_user'); window.location.href = 'index.html'; }
+    fetch('header.html').then(r => r.text()).then(data => {
+        document.getElementById('header-placeholder').innerHTML = data;
+        const link = document.querySelector('.nav-link[data-page="projects"]');
+        if (link) link.classList.add('active-link');
+        initHeaderAuth();
+    });
+
+    let allItems = [];
+    const heights = [220, 280, 200, 320, 250, 300];
+
+    async function fetchPortfolio() { try { const res = await fetch('/api/projects-portfolio'); allItems = await res.json(); } catch(e) { allItems = []; } renderItems(allItems); }
+
+    function renderItems(items) {
+        document.getElementById('masonryGrid').innerHTML = items.map((p, i) => {
+            const imgSrc = getProjectImage(p);
+            const safeTitle = p.title.replace(/'/g, "\\'");
+            return `
+            <div class="masonry-item">
+                <img src="${imgSrc}" alt="${p.title}" style="height:${heights[i % heights.length]}px; object-fit:cover;" data-title="${p.title.replace(/"/g, '&quot;')}" onclick="openModal('${safeTitle}','${p.category}','${imgSrc}','${p.author}',${p.likes})">
+                <div class="masonry-overlay">
+                    <div class="m-title">${p.title}</div>
+                    <div class="m-meta">
+                        <div class="m-author"><img src="${getUserAvatar(p.author)}" alt="">${p.author}</div>
+                        <span class="m-likes">♥ ${p.likes}</span>
+                    </div>
+                </div>
+                <button onclick="event.stopPropagation(); changeProjectImage('${safeTitle}', this.parentElement.querySelector('img'))" style="position:absolute;top:8px;right:8px;background:rgba(255,255,255,0.9);border:none;padding:6px 10px;cursor:pointer;font-size:12px;font-weight:700;z-index:5;opacity:0;transition:opacity 0.2s;" onmouseenter="this.style.opacity=1" onmouseleave="this.style.opacity=0">📷 Сменить</button>
+            </div>`;
+        }).join('');
+        document.querySelectorAll('.masonry-item').forEach(item => {
+            const btn = item.querySelector('button');
+            if (btn) {
+                item.addEventListener('mouseenter', () => btn.style.opacity = '1');
+                item.addEventListener('mouseleave', () => btn.style.opacity = '0');
+            }
+        });
+    }
+
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            const filter = tab.dataset.filter;
+            renderItems(filter === 'all' ? allItems : allItems.filter(p => p.category === filter));
+        });
+    });
+
+    function openModal(title, category, img, author, likes) {
+        currentAuthor = author;
+        currentAuthorAvatar = getUserAvatar(author);
+        currentSlide = 0;
+        const localImg = getLocalImages()[title];
+        sliderImages = [localImg || img];
+        document.getElementById('pm-title').textContent = title;
+        document.getElementById('pm-category').textContent = category;
+        document.getElementById('pm-img').src = sliderImages[0];
+        document.getElementById('pm-author').textContent = author;
+        document.getElementById('pm-avatar').src = currentAuthorAvatar;
+        document.getElementById('pm-likes').textContent = likes;
+        document.getElementById('pm-desc').textContent = 'Проект "' + title + '" выполнен исполнителем ' + author + '. Работа включает полный цикл от концепции до финальной реализации.';
+        renderDots();
+        document.getElementById('projectModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function renderDots() {
+        document.getElementById('sliderDots').innerHTML = sliderImages.map((_, i) => `<div class="slider-dot ${i === currentSlide ? 'active' : ''}" onclick="goToSlide(${i})"></div>`).join('');
+    }
+
+    function slideImage(dir) {
+        currentSlide = (currentSlide + dir + sliderImages.length) % sliderImages.length;
+        document.getElementById('pm-img').src = sliderImages[currentSlide];
+        renderDots();
+    }
+
+    function goToSlide(i) { currentSlide = i; document.getElementById('pm-img').src = sliderImages[i]; renderDots(); }
+
+    function closeModal() { document.getElementById('projectModal').style.display = 'none'; document.body.style.overflow = 'auto'; }
+    document.getElementById('projectModal').addEventListener('click', e => { if (e.target === document.getElementById('projectModal')) closeModal(); });
+    document.getElementById('btnContact').addEventListener('click', function() { window.location.href = 'message.html?to=' + encodeURIComponent(currentAuthor) + '&avatar=' + encodeURIComponent(currentAuthorAvatar); });
+
+    window.onload = fetchPortfolio;
+</script>
+</body>
+</html>
